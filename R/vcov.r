@@ -42,7 +42,7 @@
 #'
 #' One may use the default method for computing covariance,
 #' via the \code{\link{vcov}} function, or via a 'fancy' estimator,
-#' like \code{sandwich:vcovHAC}, \code{sandwich:vcovHC}, \emph{etc.}
+#' like \code{\link{sandwich::vcovHAC}}, \code{\link{sandwich::vcovHC}}, \emph{etc.}
 #'
 #' @usage
 #'
@@ -91,7 +91,7 @@
 #' }
 #' }
 #' # add some autocorrelation to X
-#' Xf <- filter(X,c(0.2),"recursive")
+#' Xf <- stats::filter(X,c(0.2),"recursive")
 #' colnames(Xf) <- colnames(X)
 #' Sigmas <- theta_vcov(Xf)
 #' \donttest{
@@ -239,7 +239,7 @@ theta_vcov <- function(X,vcov.func=vcov,fit.intercept=TRUE) {
 #' }
 #' }
 #' # add some autocorrelation to X
-#' Xf <- filter(X,c(0.2),"recursive")
+#' Xf <- stats::filter(X,c(0.2),"recursive")
 #' colnames(Xf) <- colnames(X)
 #' ism <- itheta_vcov(Xf)
 #' qidx <- 2:ism$pp
