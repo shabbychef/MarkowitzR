@@ -89,7 +89,7 @@
 #'
 #' @return a list containing the following components:
 #' \item{mu}{Letting \eqn{r = f + p + fit.intercept}, this is a 
-#' \eqn{q = (r)(r+1)/2} vector...}
+#' \eqn{q = (r)(r+1)/2} vector. It is the \eqn{vech(\Theta^{-1})}.}
 #' \item{Ohat}{The \eqn{q \times q}{q x q} estimated variance covariance 
 #' matrix of \code{mu}.}
 #' \item{W}{The estimated Markowitz coefficient, a 
