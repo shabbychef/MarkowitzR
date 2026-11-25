@@ -386,12 +386,15 @@ The basic procedure is illustrated here:
 %of Britten-Jones, as shown below. \cite{BrittenJones1999} 
 
 <<'the_proc',echo=TRUE,cache=FALSE>>=
-require(gtools)
-# set the colnames of X appropriately
-set.coln <- defmacro(X,expr={
+# set the colnames of X appropriately, in the caller's frame
+set.coln <- function(X) {
 	if (is.null(colnames(X))) {
-		colnames(X) <- paste0(deparse(substitute(X),nlines=1),1:(dim(X)[2]))
-  }})
+		xname <- substitute(X)
+		colnames(X) <- paste0(deparse(xname,nlines=1),1:(dim(X)[2]))
+		eval.parent(call("<-",xname,X))
+	}
+	invisible(X)
+}
 # compute Wald scores via this trick
 wrap.itheta <- function(rets,ret.what=c('wald','mp'),...) {
 	set.coln(rets)

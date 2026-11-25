@@ -19,8 +19,7 @@ Description: A collection of tools for analyzing significance of
 Depends: 
     R (>= 3.0.2)
 Imports:
-    matrixcalc,
-    gtools
+    matrixcalc
 Suggests: 
     sandwich,
     SharpeR,

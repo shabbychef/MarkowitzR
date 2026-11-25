@@ -42,7 +42,7 @@
 #'
 #' One may use the default method for computing covariance,
 #' via the \code{\link{vcov}} function, or via a 'fancy' estimator,
-#' like \code{\link{sandwich::vcovHAC}}, \code{\link{sandwich::vcovHC}}, \emph{etc.}
+#' like \code{\link[sandwich]{vcovHAC}}, \code{\link[sandwich]{vcovHC}}, \emph{etc.}
 #'
 #' @usage
 #'
@@ -104,7 +104,7 @@
 theta_vcov <- function(X,vcov.func=vcov,fit.intercept=TRUE) {
 	if (is.null(vcov.func))  # belt and suspenders defaults
 		vcov.func=vcov
-	set.coln(X)
+	X <- .set_coln(X,deparse(substitute(X),nlines=1))
 	X <- na.omit(X)
 	if (fit.intercept) 
 		X <- cbind(1,X)

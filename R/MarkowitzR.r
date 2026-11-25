@@ -62,7 +62,7 @@
 #' Econometrics 1 (2009): 269--336. 
 #' \url{https://scholars.duke.edu/publication/964964}
 #'
-#' @import matrixcalc gtools
+#' @import matrixcalc
 #' @importFrom stats lm
 #' @importFrom stats na.omit
 #' @importFrom stats vcov

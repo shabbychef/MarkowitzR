@@ -113,7 +113,7 @@
 #' @template ref-SEP13
 #'
 #' @examples 
-#' unconditional returns
+#' # unconditional returns
 #' set.seed(1001)
 #' X <- matrix(rnorm(1000*3),ncol=3)
 #' ism <- mp_vcov(X,fit.intercept=TRUE)
@@ -156,7 +156,7 @@
 #'
 mp_vcov <- function(X,feat=NULL,vcov.func=vcov,fit.intercept=TRUE,
 											 weights=NULL,Jmat=NULL,Gmat=NULL,check_nesting=TRUE) {
-	set.coln(X)
+	X <- .set_coln(X,deparse(substitute(X),nlines=1))
 	if (is.null(feat) && !fit.intercept) {
 		stop("must give features feat if fit.intercept is False")
 	}
@@ -171,7 +171,7 @@ mp_vcov <- function(X,feat=NULL,vcov.func=vcov,fit.intercept=TRUE,
 		vcov.func=vcov
 
 	if (!is.null(feat)) {
-		set.coln(feat)
+		feat <- .set_coln(feat,deparse(substitute(feat),nlines=1))
 		if (!is.null(weights)) {
 			if (length(weights) != nrow(X)) {
 				stop("Input weights not per-observation, but have some other size, which is not supported.")

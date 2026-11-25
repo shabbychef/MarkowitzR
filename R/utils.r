@@ -21,11 +21,16 @@
 # Author: Steven E. Pav
 # Comments: Steven E. Pav
 
-# set the colnames of X appropriately, as a macro.
-set.coln <- gtools::defmacro(X,expr={
-	if (is.null(colnames(X))) {
-		colnames(X) <- paste0(deparse(substitute(X),nlines=1),1:(dim(X)[2]))
-  }})
+# coerce X to a matrix, and if it has no colnames, name them
+# prefix1, prefix2, ...; callers typically pass the deparsed
+# argument, as in
+#   X <- .set_coln(X,deparse(substitute(X),nlines=1))
+.set_coln <- function(X,prefix) {
+	X <- as.matrix(X)
+	if (is.null(colnames(X)))
+		colnames(X) <- paste0(prefix,seq_len(ncol(X)))
+	X
+}
 
 # inverse vech. 
 # take a vector x, and replicate out to matrix X such that
