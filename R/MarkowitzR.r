@@ -67,9 +67,7 @@
 #' @importFrom stats na.omit
 #' @importFrom stats vcov
 #'
-#' @name MarkowitzR
 #' @rdname MarkowitzR
-#' @docType package
 #' @title statistics concerning the Markowitz portfolio
 #' @keywords package
 #' @aliases MarkowitzR-package
@@ -87,6 +85,11 @@
 #'
 #' \newcommand{\CRANpkg}{\href{https://cran.r-project.org/package=#1}{\pkg{#1}}}
 #' \newcommand{\MarkowitzR}{\CRANpkg{MarkowitzR}}
+#'
+#' @section Changes in \MarkowitzR{} Version 2.0.0 (2026-11-26) :
+#' \itemize{
+#' \item various bug fixes (align this with Changelog)
+#' }
 #'
 #' @section Changes in \MarkowitzR{} Version 1.0.3 (2023-08-20) :
 #' \itemize{

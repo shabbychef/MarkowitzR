@@ -10,8 +10,8 @@
 VMAJOR 						 = 1
 VMINOR 						 = 0
 VPATCH  					 = 3
-#VDEV 							 = .0002
-#VDEV 							 =
+#VDEV 							 = .100
+VDEV 							 =
 PKG_NAME 					:= MarkowitzR
 
 undefine RPKG_USES_RCPP

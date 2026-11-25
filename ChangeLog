@@ -1,4 +1,8 @@
 
+2026-11-24 Steven E. Pav <shabbychef@gmail.com>
+* version 2.0.0 
+* various bug fixes.
+
 2023-08-20 Steven E. Pav <shabbychef@gmail.com>
 * version 1.0.3 on CRAN
 * fix package documentation
@@ -8,12 +12,23 @@
 * maintenance release to fix atlas errors?
 
 2018-05-25 Steven E. Pav <shabbychef@gmail.com>
+* version 1.0.1 on CRAN
 * move figures for README on CRAN
 
+2016-09-15 Steven E. Pav <shabbychef@gmail.com>
+* version 0.9900 on CRAN
+* yet again, conform to CRAN rules
+
 2015-01-26 Steven E. Pav <shabbychef@gmail.com>
+* version 0.1502 on CRAN
 * conform to CRAN rules
 
+2014-06-01 Steven E. Pav <shabbychef@gmail.com>
+* version 0.1403 on CRAN
+* fix bug preventing multi-row hedging or constraint matrices.
+
 2014-02-14 Steven E. Pav <shabbychef@gmail.com>
+* version 0.1402 on CRAN
 * first release
 
 2014-01-04 Steven E. Pav <shabbychef@gmail.com>
