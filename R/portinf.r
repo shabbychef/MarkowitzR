@@ -23,6 +23,11 @@
 
 #source("utils.r")
 
+# 2FIX:
+#
+# Should also modify to include the theta estimates.
+
+#'
 #' @title Estimate Markowitz Portfolio
 #'
 #' @description
@@ -58,7 +63,7 @@
 #'
 #' @usage
 #'
-#' mp_vcov(X,feat=NULL,vcov.func=vcov,fit.intercept=TRUE,weights=NULL,Jmat=NULL,Gmat=NULL)
+#' mp_vcov(X,feat=NULL,vcov.func=vcov,fit.intercept=TRUE,weights=NULL,Jmat=NULL,Gmat=NULL,check_nesting=TRUE)
 #'
 #' @param X an \eqn{n \times p}{n x p} matrix of observed returns.
 #' @param feat an \eqn{n \times f}{n x f} matrix of observed features.
@@ -75,6 +80,9 @@
 #' subspace to which we constrain portfolios to have zero covariance. 
 #' The rowspace of \code{Gmat} must be spanned by the rowspace of \code{Jmat}.
 #' Defaults essentially to the \eqn{0 \times p}{0 x p} empty matrix.
+#' @param check_nesting if Gmat and Jmat are both given and this is true,
+#' checkes to make sure the rowspaces are spanned. Otherwise assumes
+#' they are.
 #'
 #' @inheritParams theta_vcov
 #' @keywords univar 
@@ -104,12 +112,8 @@
 #' @template etc
 #' @template ref-SEP13
 #'
-#' @note
-#'
-#' Should also modify to include the theta estimates.
-#'
 #' @examples 
-# unconditional returns
+#' unconditional returns
 #' set.seed(1001)
 #' X <- matrix(rnorm(1000*3),ncol=3)
 #' ism <- mp_vcov(X,fit.intercept=TRUE)
@@ -151,8 +155,18 @@
 #' Zerr <- solve(t(chol(ism$What)),errs)
 #'
 mp_vcov <- function(X,feat=NULL,vcov.func=vcov,fit.intercept=TRUE,
-											 weights=NULL,Jmat=NULL,Gmat=NULL) {
+											 weights=NULL,Jmat=NULL,Gmat=NULL,check_nesting=TRUE) {
 	set.coln(X)
+	if (is.null(feat) && !fit.intercept) {
+		stop("must give features feat if fit.intercept is False")
+	}
+	if (check_nesting && !is.null(Jmat) && !is.null(Gmat)) {
+		nesting_tolerance <- 1e-7
+		qrj <- qr(t(Jmat),complete=TRUE)
+		if (max(abs(qr.resid(qrj, t(Gmat)))) > nesting_tolerance) {
+			stop("If Jmat and Gmat are given, the rowspace of Gmat must be in the rowspace of Jmat")
+		}
+	}
 	if (is.null(vcov.func))  # belt and suspenders defaults
 		vcov.func=vcov
 
@@ -226,7 +240,7 @@ mp_vcov <- function(X,feat=NULL,vcov.func=vcov,fit.intercept=TRUE,
 	if (fit.intercept)
 		colnames(W)[1] <- "Intercept"
 
-	What <- Ohat[widxs,widxs]
+	What <- Ohat[widxs,widxs,drop=FALSE]
 	Wnames <- outer(rownames(W),colnames(W),FUN=function(x,y) { paste(x,"x",y) })
 	dim(Wnames) <- c(length(Wnames),1)
 	rownames(What) <- Wnames
