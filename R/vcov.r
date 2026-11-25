@@ -107,7 +107,7 @@ theta_vcov <- function(X,vcov.func=vcov,fit.intercept=TRUE) {
 	X <- .set_coln(X,deparse(substitute(X),nlines=1))
 	X <- na.omit(X)
 	if (fit.intercept) 
-		X <- cbind(1,X)
+		X <- cbind(Intercept=1,X)
 	p <- dim(X)[2]
 	TF <- outer(1:p,1:p,FUN=">=")
 	Y <- X[,col(TF)[TF]] * X[,row(TF)[TF]]
