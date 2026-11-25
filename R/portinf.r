@@ -97,7 +97,7 @@
 #' first column corresponds to the intercept term if it is fit. Note that
 #' for convenience this function performs the sign flip, which is not performed
 #' on \code{mu}.}
-#' \item{What}{The estimated variance covariance matrix of \code{vech(W)}.
+#' \item{What}{The estimated variance covariance matrix of \code{vec(W)}.
 #' Letting \eqn{s = p(fit.intercept + f)}, this is a \eqn{s \times s}{s x s}
 #' matrix.}
 #' \item{widxs}{The indices into \code{mu} giving \code{W}, and into
@@ -173,6 +173,9 @@ mp_vcov <- function(X,feat=NULL,vcov.func=vcov,fit.intercept=TRUE,
 	if (!is.null(feat)) {
 		set.coln(feat)
 		if (!is.null(weights)) {
+			if (length(weights) != nrow(X)) {
+				stop("Input weights not per-observation, but have some other size, which is not supported.")
+			}
 			# assume recycling will do this correctly!
 			feat <- feat * weights
 		}

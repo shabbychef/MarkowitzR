@@ -21,9 +21,6 @@
 # Author: Steven E. Pav
 # Comments: Steven E. Pav
 
-require(gtools)
-require(matrixcalc)
-
 # set the colnames of X appropriately, as a macro.
 set.coln <- gtools::defmacro(X,expr={
 	if (is.null(colnames(X))) {

@@ -52,6 +52,7 @@
 #' @param vcov.func a function which takes an object of class \code{lm},
 #' and computes a variance-covariance matrix. If equal to the string
 #' \code{"normal"}, we assume multivariate normal returns.
+#' Defaults to \code{vcov} if a \code{NULL} is passed.
 #' @param fit.intercept a boolean controlling whether we add a column
 #' of ones to the data, or fit the raw uncentered second moment.
 #' For now, must be true when assuming normal returns.
@@ -101,6 +102,8 @@
 #' }
 #'
 theta_vcov <- function(X,vcov.func=vcov,fit.intercept=TRUE) {
+	if (is.null(vcov.func))  # belt and suspenders defaults
+		vcov.func=vcov
 	set.coln(X)
 	X <- na.omit(X)
 	if (fit.intercept) 
@@ -252,6 +255,8 @@ theta_vcov <- function(X,vcov.func=vcov,fit.intercept=TRUE) {
 #' }
 #' }
 itheta_vcov <- function(X,vcov.func=vcov,fit.intercept=TRUE) {
+	if (is.null(vcov.func))  # belt and suspenders defaults
+		vcov.func=vcov
 	# delegate
 	sm_est <- theta_vcov(X,vcov.func,fit.intercept)
 
