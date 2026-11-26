@@ -180,11 +180,9 @@ theta_vcov <- function(X,vcov.func=vcov,fit.intercept=TRUE) {
 		Theta <- ivech(mu)
 
 		iTheta <- solve(Theta)
-		Dupp <- matrixcalc::duplication.matrix(p)
-		Elim <- matrixcalc::elimination.matrix(p)
-		# 2FIX there's a faster way to perform elimination, BTW!
-		LXD <- Elim %*% (iTheta %x% iTheta) %*% Dupp
-		DLXDU <- Dupp %*% LXD[,2:dim(LXD)[2]]
+		# L (iTheta kron iTheta) D, then D times all but its first column
+		LXD <- .rduplication(.elimination(iTheta %x% iTheta))
+		DLXDU <- .duplication(LXD[,2:dim(LXD)[2],drop=FALSE])
 		
 		inner <- (Theta %x% Theta) 
 		H <- t(DLXDU) %*% inner %*% DLXDU
@@ -354,20 +352,13 @@ itheta_vcov <- function(X,vcov.func=vcov,fit.intercept=TRUE) {
 	iTheta <- solve(Theta)
 	iiTheta <- iTheta %x% iTheta  # kron 
 	
-	# elimination & duplication
-	elim.idx <- lower.tri(Theta,diag=TRUE)
-	dim(elim.idx) <- c(length(elim.idx),1)
-	# matrixcalc refuses the trivial 1 x 1 case
-	Dupp <- if (pp > 1) matrixcalc::duplication.matrix(pp) else matrix(1,1,1)
-
-	# delta method outer deriv
-	H.mat <- iiTheta[elim.idx,] %*% Dupp
+	# delta method outer deriv: L iiTheta D
+	H.mat <- .rduplication(.elimination(iiTheta))
 	Ohat <- (H.mat) %*% sm_est$Ohat %*% t(H.mat)
 
 	# make nice output
-	mu <- iTheta[elim.idx]
+	mu <- .vech(iTheta)
 	Ynames <- rownames(sm_est$mu)
-	dim(mu) <- c(length(mu),1)
 	rownames(mu) <- Ynames
 	dimnames(Ohat) <- list(Ynames,Ynames)
 	retval <- list(mu=mu,Ohat=Ohat,n=sm_est$n,pp=pp)

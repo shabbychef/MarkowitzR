@@ -62,7 +62,6 @@
 #' Econometrics 1 (2009): 269--336. 
 #' \url{https://scholars.duke.edu/publication/964964}
 #'
-#' @import matrixcalc
 #'
 #' @rdname MarkowitzR
 #' @title statistics concerning the Markowitz portfolio

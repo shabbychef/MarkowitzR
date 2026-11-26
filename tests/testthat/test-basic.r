@@ -85,6 +85,11 @@ test_that("mp_vcov runs",{#FOLDUP
 					#UNFOLD
 					# weighted estimation#FOLDUP
 					weights <- 1 + runif(nday)
+					if (identical(vfunc,"normal")) {
+						# the normal shortcut is not valid for weighted data.
+						expect_error(MarkowitzR::mp_vcov(X,feat=Feat,vcov.func=vfunc,weights=weights,fit.intercept=TRUE))
+						next
+					}
 					expect_error(asym <- MarkowitzR::mp_vcov(X,feat=Feat,vcov.func=vfunc,weights=weights,fit.intercept=TRUE),
 											 NA)
 

@@ -244,13 +244,10 @@ mp_vcov <- function(X,feat=NULL,vcov.func=vcov,fit.intercept=TRUE,
 		PTheta <- PTheta - down.t$iT
 		preH <- preH - down.t$iiT
 	}
-	mu <- matrixcalc::vech(PTheta)
+	mu <- .vech(PTheta)
 
-	elim.idx <- lower.tri(Theta,diag=TRUE)
-	dim(elim.idx) <- c(length(elim.idx),1)
-	Dupp <- matrixcalc::duplication.matrix(pp)
-
-	H.mat <- - preH[elim.idx,] %*% Dupp
+	# H = - L preH D
+	H.mat <- - .rduplication(.elimination(preH))
 	Ohat <- (H.mat) %*% asymv$Ohat %*% t(H.mat)
 
 	# same vech order and names as itheta_vcov

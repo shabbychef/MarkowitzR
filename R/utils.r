@@ -48,6 +48,69 @@ ivech <- function(x) {
 	M[islo] <- x
 	return(M)
 }
+# vech(M): the lower triangle of M, by column
+.vech <- function(M) {
+	M <- as.matrix(M)
+	x <- M[lower.tri(M,diag=TRUE)]
+	dim(x) <- c(length(x),1)
+	x
+}
+# elimination and duplication matrices, applied without forming them.
+# with L and D the p^2 x p(p+1)/2 elimination and duplication matrices
+# of Magnus and Neudecker, so that vech(A) = L vec(A) and
+# vec(A) = D vech(A) for symmetric p x p A:
+#   .elimination(X)  = L %*% X,  X has p^2 rows
+#   .duplication(X)  = D %*% X,  X has p(p+1)/2 rows
+#   .rduplication(X) = X %*% D,  X has p^2 columns
+#
+# D has a single 1 per row: vec(A)[i] = vech(A)[k[i]].
+.dupl_idx <- function(p) {
+	ii <- rep(seq_len(p),times=p)
+	jj <- rep(seq_len(p),each=p)
+	lo <- pmin(ii,jj)
+	hi <- pmax(ii,jj)
+	# magic formulat
+	(lo - 1) * p - ((lo - 1) * (lo - 2)) / 2 + (hi - lo + 1)
+}
+.p_from_vec <- function(n) {
+	p <- round(sqrt(n))
+	if (p * p != n) stop('wrong sized input')
+	p
+}
+.p_from_vech <- function(n) {
+	p <- round(-0.5 + sqrt(2*n + 0.25))
+	if (p * (p+1) != 2*n) stop('wrong sized input')
+	p
+}
+# computes Elim %*% X
+.elimination <- function(X) {
+	X <- as.matrix(X)
+	p <- .p_from_vec(nrow(X))
+	X[which(lower.tri(diag(p),diag=TRUE)),,drop=FALSE]
+}
+# computes Dupp %*% X
+.duplication <- function(X) {
+	X <- as.matrix(X)
+	p <- .p_from_vech(nrow(X))
+	X[.dupl_idx(p),,drop=FALSE]
+}
+# computes X %*% Dupp
+# column j of X D is the column of X at the vec position of the j-th
+# lower triangular element (r,c), plus, off the diagonal, the column at
+# the transposed position (c,r).
+.rduplication <- function(X) {
+	X <- as.matrix(X)
+	p <- .p_from_vec(ncol(X))
+	M <- diag(p)
+	islo <- lower.tri(M,diag=TRUE)
+	rr <- row(M)[islo]
+	cc <- col(M)[islo]
+	retv <- X[,(cc - 1) * p + rr,drop=FALSE]
+	offd <- which(rr != cc)
+	retv[,offd] <- retv[,offd] + X[,(rr[offd] - 1) * p + cc[offd]]
+	dimnames(retv) <- NULL
+	retv
+}
 
 # x kron x
 .xkronx <- function(x) {
