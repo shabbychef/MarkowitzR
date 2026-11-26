@@ -157,7 +157,7 @@ theta_vcov <- function(X,vcov.func=vcov,fit.intercept=TRUE) {
 	n <- dim(X)[1]
 	p <- dim(X)[2]
 	TF <- outer(1:p,1:p,FUN=">=")
-	Y <- X[,col(TF)[TF]] * X[,row(TF)[TF]]
+	Y <- X[,col(TF)[TF],drop=FALSE] * X[,row(TF)[TF],drop=FALSE]
 	Ynames <- paste(colnames(X)[col(TF)[TF]],"x",colnames(X)[row(TF)[TF]])
 	colnames(Y) <- Ynames
 
@@ -357,7 +357,8 @@ itheta_vcov <- function(X,vcov.func=vcov,fit.intercept=TRUE) {
 	# elimination & duplication
 	elim.idx <- lower.tri(Theta,diag=TRUE)
 	dim(elim.idx) <- c(length(elim.idx),1)
-	Dupp <- matrixcalc::duplication.matrix(pp)
+	# matrixcalc refuses the trivial 1 x 1 case
+	Dupp <- if (pp > 1) matrixcalc::duplication.matrix(pp) else matrix(1,1,1)
 
 	# delta method outer deriv
 	H.mat <- iiTheta[elim.idx,] %*% Dupp
