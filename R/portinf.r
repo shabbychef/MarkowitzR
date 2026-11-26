@@ -112,9 +112,10 @@
 #'
 #' @return a list containing the following components:
 #' \item{mu}{Letting \eqn{r = f + p + fit.intercept}, this is a 
-#' \eqn{q = (r)(r+1)/2} vector. It is the \eqn{vech(\Theta^{-1})}.}
+#' \eqn{q = (r)(r+1)/2} vector. It is the \eqn{vech(\Theta^{-1})}.
+#' It is a one-column matrix, with rownames as in \code{\link{itheta_vcov}}.}
 #' \item{Ohat}{The \eqn{q \times q}{q x q} estimated variance covariance 
-#' matrix of \code{mu}.}
+#' matrix of \code{mu}, with the same names.}
 #' \item{W}{The estimated Markowitz coefficient, a 
 #' \eqn{p \times (fit.intercept + f)}{p x (fit.intercept + f)} matrix. The
 #' first column corresponds to the intercept term if it is fit. Note that
@@ -251,6 +252,12 @@ mp_vcov <- function(X,feat=NULL,vcov.func=vcov,fit.intercept=TRUE,
 
 	H.mat <- - preH[elim.idx,] %*% Dupp
 	Ohat <- (H.mat) %*% asymv$Ohat %*% t(H.mat)
+
+	# same vech order and names as itheta_vcov
+	Ynames <- rownames(asymv$mu)
+	dim(mu) <- c(length(mu),1)
+	rownames(mu) <- Ynames
+	dimnames(Ohat) <- list(Ynames,Ynames)
 
   # figure out indices of interest and then subselect!
 	botidx <- 0:(ff-1) * p + sapply(0:(ff-1),function(n)sum((ff-n):ff))
