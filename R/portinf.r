@@ -21,13 +21,9 @@
 # Author: Steven E. Pav
 # Comments: Steven E. Pav
 
-#source("utils.r")
-
 # 2FIX:
-#
 # Should also modify to include the theta estimates.
 
-#'
 #' @title Estimate Markowitz Portfolio
 #'
 #' @description
@@ -48,14 +44,17 @@
 #' Given \eqn{n} observations of the returns and features, given
 #' as matrices \eqn{X, F}, this code computes the Markowitz Coefficient
 #' along with the variance-covariance matrix of the Coefficient and the
-#' precision matrix.  One may give optional weights, which are inverse
-#' conditional volatility. One may also give optional matrix \eqn{J, G}
+#' precision matrix.  One may also give optional matrix \eqn{J, G}
 #' which define subspace and hedging constraints. Briefly, they constrain
 #' the portfolio optimization problem to portfolios in the row space of
 #' \eqn{J} and with zero covariance with the rows of \eqn{G}. It must 
 #' be the case that the rows of \eqn{J} span the rows of \eqn{G}. 
 #' \eqn{J} defaults to the \eqn{p \times p}{p x p} identity matrix, 
 #' and \eqn{G} defaults to a null matrix.
+#'
+#' One may give optional \emph{replication weights}.
+#' To account for conditional heteroskedasticity, these should be inverse
+#' conditional variance. 
 #' 
 #' One may use the default method for computing covariance,
 #' via the \code{\link{vcov}} function, or via a 'fancy' estimator,
@@ -63,16 +62,40 @@
 #'
 #' @usage
 #'
-#' mp_vcov(X,feat=NULL,vcov.func=vcov,fit.intercept=TRUE,weights=NULL,Jmat=NULL,Gmat=NULL,check_nesting=TRUE)
+#' mp_vcov(X,feat=NULL,vcov.func=vcov,fit.intercept=TRUE,weights=NULL,Jmat=NULL,Gmat=NULL,check_nesting=TRUE,normalize_wts=TRUE)
 #'
 #' @param X an \eqn{n \times p}{n x p} matrix of observed returns.
 #' @param feat an \eqn{n \times f}{n x f} matrix of observed features.
 #' defaults to none, in which case \code{fit.intercept} must be
 #' \code{TRUE}. If \code{fit.intercept} is true, ones will be prepended
 #' to the features.
-#' @param weights an optional \eqn{n} vector of the weights. The returns
-#' and features will be multiplied by the weights. Weights should be
-#' inverse volatility estimates. Defaults to homoskedasticity.
+#' @param weights an optional \eqn{n} vector of nonnegative replication
+#' weights. The second moment of the intercept, features and returns is
+#' estimated as the weighted mean, so integer weights give the same
+#' estimate as repeating rows. To account for conditional
+#' heteroskedasticity, weights should be inverse variance values,
+#' \eqn{1/\sigma_t^2}{1/sigma_t^2}. 
+#' Rows where the returns, features or weights are missing are dropped. 
+#' When \code{vcov.func="normal"} we require \code{normalize_wts=FALSE}. 
+#' Defaults to equal weights.
+#' @param normalize_wts a boolean controlling weight normalization,
+#' which affects the variance estimates.
+#' When true, the default, the weights are rescaled to
+#' have mean 1 and treated as \emph{survey weights}:
+#' the effective sample size is the number of rows, including those with
+#' zero weight, and any \code{vcov.func} may be used. 
+#' With the default \code{vcov.func} this gives the linearization (sandwich) 
+#' variance of the weighted mean used for survey data; see Lumley (2010).
+#' When false, the weights are \emph{frequency weights}: the effective
+#' sample size is the sum of the weights, and the estimate is exactly that
+#' of repeating rows. For now, frequency weights are only
+#' supported with the default \code{vcov.func} or \code{"normal"}, as robust
+#' and HAC estimators are not defined for them. Conversely,
+#' \code{vcov.func="normal"} with weights requires frequency weights, since
+#' the Gaussian shortcut does not hold for survey weights (\emph{e.g.}
+#' inverse variance weights under conditional heteroskedasticity, where returns
+#' are a scale mixture of normals). 
+#' Normalization is ignored when \code{weights} is \code{NULL}.
 #' @param Jmat an optional \eqn{p_j \times p}{pj x p} matrix of the
 #' subspace in which we constrain portfolios. Defaults essentially to the
 #' \eqn{p \times p}{p x p} identity matrix.
@@ -111,6 +134,10 @@
 #' @export 
 #' @template etc
 #' @template ref-SEP13
+#' @references
+#'
+#' Lumley, Thomas. "Complex Surveys: A Guide to Analysis Using R."
+#' Wiley, 2010. \doi{10.1002/9780470580066}
 #'
 #' @examples 
 #' # unconditional returns
@@ -155,7 +182,8 @@
 #' Zerr <- solve(t(chol(ism$What)),errs)
 #'
 mp_vcov <- function(X,feat=NULL,vcov.func=vcov,fit.intercept=TRUE,
-											 weights=NULL,Jmat=NULL,Gmat=NULL,check_nesting=TRUE) {
+											 weights=NULL,Jmat=NULL,Gmat=NULL,check_nesting=TRUE,
+											 normalize_wts=TRUE) {
 	X <- .set_coln(X,deparse(substitute(X),nlines=1))
 	if (is.null(feat) && !fit.intercept) {
 		stop("must give features feat if fit.intercept is False")
@@ -172,13 +200,6 @@ mp_vcov <- function(X,feat=NULL,vcov.func=vcov,fit.intercept=TRUE,
 
 	if (!is.null(feat)) {
 		feat <- .set_coln(feat,deparse(substitute(feat),nlines=1))
-		if (!is.null(weights)) {
-			if (length(weights) != nrow(X)) {
-				stop("Input weights not per-observation, but have some other size, which is not supported.")
-			}
-			# assume recycling will do this correctly!
-			feat <- feat * weights
-		}
 		f <- dim(feat)[2]
 	} else {
 		f <- 0
@@ -202,9 +223,10 @@ mp_vcov <- function(X,feat=NULL,vcov.func=vcov,fit.intercept=TRUE,
 	} else {
 		XY <- cbind(as.matrix(feat),as.matrix(X))
 	}
-	XY <- na.omit(XY)
-	asymv <- theta_vcov(XY,fit.intercept=fit.intercept,
-											 vcov.func=vcov.func)
+	# missing values, and weights, are dealt with here:
+	asymv <- .theta_vcov(XY,fit.intercept=fit.intercept,
+											 vcov.func=vcov.func,weights=weights,
+											 normalize_wts=normalize_wts)
 
 	# interpret
 	pp <- asymv$pp

@@ -102,12 +102,57 @@
 #' }
 #'
 theta_vcov <- function(X,vcov.func=vcov,fit.intercept=TRUE) {
+	X <- .set_coln(X,deparse(substitute(X),nlines=1))
+	.theta_vcov(X,vcov.func=vcov.func,fit.intercept=fit.intercept)
+}
+
+# vcov.func(mod), but without the 'essentially perfect fit' warning
+# from summary.lm, which the constant Intercept x Intercept column
+# provokes.
+.quiet_vcov <- function(vcov.func,mod) {
+	withCallingHandlers(vcov.func(mod),
+		warning=function(w) {
+			if (grepl("essentially perfect fit",conditionMessage(w),fixed=TRUE))
+				invokeRestart("muffleWarning")
+		})
+}
+
+#' @importFrom stats complete.cases
+#' @importFrom stats na.omit
+# the workhorse behind theta_vcov, also taking optional replication
+# weights; X should already be a matrix with colnames.
+#
+# With weights w, the second moment is sum_i w_i y_i / sum_i w_i.
+# normalize_wts=TRUE treats the weights as survey weights, with
+# n observations, and works with any vcov.func; normalize_wts=FALSE
+# treats them as frequency weights, with sum(w) observations, exactly
+# as if rows were duplicated, and only works with the default vcov or
+# 'normal'.
+.theta_vcov <- function(X,vcov.func=vcov,fit.intercept=TRUE,
+												weights=NULL,normalize_wts=TRUE) {
 	if (is.null(vcov.func))  # belt and suspenders defaults
 		vcov.func=vcov
-	X <- .set_coln(X,deparse(substitute(X),nlines=1))
-	X <- na.omit(X)
-	if (fit.intercept) 
+	if (is.null(weights)) {
+		X <- na.omit(X)
+	} else {
+		if (length(weights) != nrow(X))
+			stop("Input weights not per-observation, but have some other size, which is not supported.")
+		if (normalize_wts && is.character(vcov.func))
+			stop("the 'normal' shortcut is not valid for survey weights (normalize_wts=TRUE); use normalize_wts=FALSE for frequency weights")
+		if (!normalize_wts && !(identical(vcov.func,vcov) || identical(vcov.func,"normal")))
+			stop("frequency weights (normalize_wts=FALSE) are only supported with the default vcov or 'normal'")
+		# drop rows with missing returns, features or weights together
+		okrow <- complete.cases(X) & !is.na(weights)
+		X <- X[okrow,,drop=FALSE]
+		weights <- weights[okrow]
+		if (any(!is.finite(weights)) || any(weights < 0))
+			stop("weights must be finite and nonnegative")
+		if (sum(weights) <= 0)
+			stop("weights must have a positive sum")
+	}
+	if (fit.intercept)
 		X <- cbind(Intercept=1,X)
+	n <- dim(X)[1]
 	p <- dim(X)[2]
 	TF <- outer(1:p,1:p,FUN=">=")
 	Y <- X[,col(TF)[TF]] * X[,row(TF)[TF]]
@@ -116,13 +161,19 @@ theta_vcov <- function(X,vcov.func=vcov,fit.intercept=TRUE) {
 
 	# model Y and estimate Sigma hat#FOLDUP
 	if (is.character(vcov.func)) {
-		n <- dim(X)[1]
-		if (vcov.func != "normal") 
+		if (vcov.func != "normal")
 			stop("only understand function or 'normal'")
-		if (!fit.intercept) 
+		if (!fit.intercept)
 			stop("unknown form for gaussian zero mean case?")
 
-		mu <- colMeans(Y)
+		if (is.null(weights)) {
+			mu <- colMeans(Y)
+			nobs <- n
+		} else {
+			# frequency weights: as if row i were repeated weights[i] times.
+			mu <- colSums(weights * Y) / sum(weights)
+			nobs <- sum(weights)
+		}
 		rm(Y)
 		Theta <- ivech(mu)
 
@@ -135,23 +186,58 @@ theta_vcov <- function(X,vcov.func=vcov,fit.intercept=TRUE) {
 		
 		inner <- (Theta %x% Theta) 
 		H <- t(DLXDU) %*% inner %*% DLXDU
-		Ohat <- (2 / n) * solve(H)
+		Ohat <- (2 / nobs) * solve(H)
 		# now gate with zeros:
 		Ohat <- cbind(0,rbind(0,Ohat))
 	} else {
-		# take first moment of Y, then get standard error
-		mod2 <- lm(Y ~ 1)
+		# n.b. when fit.intercept, the Intercept x Intercept column is
+		# constant. it stays in the fit, as dropping it changes what
+		# vcovHAC sees, and thus its output.
+		if (is.null(weights)) {
+			# take first moment of Y, then get standard error
+			mod2 <- lm(Y ~ 1)
+			mu <- mod2$coefficients
+			Ohat <- .quiet_vcov(vcov.func,mod2)
+			rm(mod2)
+			nobs <- n
+		} else {
+			# weighted mean of Y, with weights rescaled to mean 1.
+			# belt and suspenders the check
+			wts <- weights / mean(weights)
+			mu <- colSums(wts * Y) / n
+			resid <- sweep(Y,2,mu,"-")
+			if (fit.intercept) {
+				# keep the constant column exactly constant.
+				mu[1] <- 1
+				resid[,1] <- 0
+			}
+			if (normalize_wts) {
+				# pseudo data with mean mu and residuals wts * (Y - mu), so
+				# that any vcov.func gives the variance of the weighted mean.
+				# (lm with weights= would not do, as neither vcov nor
+				# sandwich support weighted mlm objects.)
+				Yt <- sweep(wts * resid,2,mu,"+")
+				mod2 <- lm(Yt ~ 1)
+				Ohat <- .quiet_vcov(vcov.func,mod2)
+				rm(mod2,Yt)
+				nobs <- n
+			} else {
+				# as if row i were repeated weights[i] times.
+				nobs <- sum(weights)
+				Ohat <- crossprod(sqrt(weights) * resid) / ((nobs - 1) * nobs)
+			}
+			rm(resid)
+		}
 		rm(Y)
-		mu <- mod2$coefficients
-		Ohat <- vcov.func(mod2)
-		rm(mod2)
 	}#UNFOLD
 
 	# make nice output
+	mu <- as.numeric(mu)
 	dim(mu) <- c(length(mu),1)
 	rownames(mu) <- Ynames
+	Ohat <- as.matrix(Ohat)
 	dimnames(Ohat) <- list(Ynames,Ynames)
-	retval <- list(mu=mu,Ohat=Ohat,n=dim(X)[1],pp=p)
+	retval <- list(mu=mu,Ohat=Ohat,n=nobs,pp=p)
 	return(retval)
 }
 
