@@ -63,9 +63,6 @@
 #' \url{https://scholars.duke.edu/publication/964964}
 #'
 #' @import matrixcalc
-#' @importFrom stats lm
-#' @importFrom stats na.omit
-#' @importFrom stats vcov
 #'
 #' @rdname MarkowitzR
 #' @title statistics concerning the Markowitz portfolio

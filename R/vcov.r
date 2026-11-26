@@ -119,6 +119,8 @@ theta_vcov <- function(X,vcov.func=vcov,fit.intercept=TRUE) {
 
 #' @importFrom stats complete.cases
 #' @importFrom stats na.omit
+#' @importFrom stats lm
+#' @importFrom stats vcov
 # the workhorse behind theta_vcov, also taking optional replication
 # weights; X should already be a matrix with colnames.
 #
