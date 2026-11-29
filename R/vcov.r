@@ -97,24 +97,24 @@
 #' Sigmas <- theta_vcov(Xf)
 #' \donttest{
 #' if (require(sandwich)) {
-#'	Sigmas <- theta_vcov(Xf,vcov.func=vcovHAC)
+#'  Sigmas <- theta_vcov(Xf,vcov.func=vcovHAC)
 #' }
 #' }
 #'
 theta_vcov <- function(X,vcov.func=vcov,fit.intercept=TRUE) {
-	X <- .set_coln(X,deparse(substitute(X),nlines=1))
-	.theta_vcov(X,vcov.func=vcov.func,fit.intercept=fit.intercept)
+  X <- .set_coln(X,deparse(substitute(X),nlines=1))
+  .theta_vcov(X,vcov.func=vcov.func,fit.intercept=fit.intercept)
 }
 
 # vcov.func(mod), but without the 'essentially perfect fit' warning
 # from summary.lm, which the constant Intercept x Intercept column
 # provokes.
 .quiet_vcov <- function(vcov.func,mod) {
-	withCallingHandlers(vcov.func(mod),
-		warning=function(w) {
-			if (grepl("essentially perfect fit",conditionMessage(w),fixed=TRUE))
-				invokeRestart("muffleWarning")
-		})
+  withCallingHandlers(vcov.func(mod),
+                      warning=function(w) {
+                        if (grepl("essentially perfect fit",conditionMessage(w),fixed=TRUE))
+                          invokeRestart("muffleWarning")
+                      })
 }
 
 #' @importFrom stats complete.cases
@@ -131,114 +131,114 @@ theta_vcov <- function(X,vcov.func=vcov,fit.intercept=TRUE) {
 # as if rows were duplicated, and only works with the default vcov or
 # 'normal'.
 .theta_vcov <- function(X,vcov.func=vcov,fit.intercept=TRUE,
-												weights=NULL,normalize_wts=TRUE) {
-	if (is.null(vcov.func))  # belt and suspenders defaults
-		vcov.func=vcov
-	if (is.null(weights)) {
-		X <- na.omit(X)
-	} else {
-		if (length(weights) != nrow(X))
-			stop("Input weights not per-observation, but have some other size, which is not supported.")
-		if (normalize_wts && is.character(vcov.func))
-			stop("the 'normal' shortcut is not valid for survey weights (normalize_wts=TRUE); use normalize_wts=FALSE for frequency weights")
-		if (!normalize_wts && !(identical(vcov.func,vcov) || identical(vcov.func,"normal")))
-			stop("frequency weights (normalize_wts=FALSE) are only supported with the default vcov or 'normal'")
-		# drop rows with missing returns, features or weights together
-		okrow <- complete.cases(X) & !is.na(weights)
-		X <- X[okrow,,drop=FALSE]
-		weights <- weights[okrow]
-		if (any(!is.finite(weights)) || any(weights < 0))
-			stop("weights must be finite and nonnegative")
-		if (sum(weights) <= 0)
-			stop("weights must have a positive sum")
-	}
-	if (fit.intercept)
-		X <- cbind(Intercept=1,X)
-	n <- dim(X)[1]
-	p <- dim(X)[2]
-	TF <- outer(1:p,1:p,FUN=">=")
-	Y <- X[,col(TF)[TF],drop=FALSE] * X[,row(TF)[TF],drop=FALSE]
-	Ynames <- paste(colnames(X)[col(TF)[TF]],"x",colnames(X)[row(TF)[TF]])
-	colnames(Y) <- Ynames
+                        weights=NULL,normalize_wts=TRUE) {
+  if (is.null(vcov.func))  # belt and suspenders defaults
+    vcov.func=vcov
+  if (is.null(weights)) {
+    X <- na.omit(X)
+  } else {
+    if (length(weights) != nrow(X))
+      stop("Input weights not per-observation, but have some other size, which is not supported.")
+    if (normalize_wts && is.character(vcov.func))
+      stop("the 'normal' shortcut is not valid for survey weights (normalize_wts=TRUE); use normalize_wts=FALSE for frequency weights")
+    if (!normalize_wts && !(identical(vcov.func,vcov) || identical(vcov.func,"normal")))
+      stop("frequency weights (normalize_wts=FALSE) are only supported with the default vcov or 'normal'")
+    # drop rows with missing returns, features or weights together
+    okrow <- complete.cases(X) & !is.na(weights)
+    X <- X[okrow,,drop=FALSE]
+    weights <- weights[okrow]
+    if (any(!is.finite(weights)) || any(weights < 0))
+      stop("weights must be finite and nonnegative")
+    if (sum(weights) <= 0)
+      stop("weights must have a positive sum")
+  }
+  if (fit.intercept)
+    X <- cbind(Intercept=1,X)
+  n <- dim(X)[1]
+  p <- dim(X)[2]
+  TF <- outer(1:p,1:p,FUN=">=")
+  Y <- X[,col(TF)[TF],drop=FALSE] * X[,row(TF)[TF],drop=FALSE]
+  Ynames <- paste(colnames(X)[col(TF)[TF]],"x",colnames(X)[row(TF)[TF]])
+  colnames(Y) <- Ynames
 
-	# model Y and estimate Sigma hat#FOLDUP
-	if (is.character(vcov.func)) {
-		if (vcov.func != "normal")
-			stop("only understand function or 'normal'")
-		if (!fit.intercept)
-			stop("unknown form for gaussian zero mean case?")
+  # model Y and estimate Sigma hat#FOLDUP
+  if (is.character(vcov.func)) {
+    if (vcov.func != "normal")
+      stop("only understand function or 'normal'")
+    if (!fit.intercept)
+      stop("unknown form for gaussian zero mean case?")
 
-		if (is.null(weights)) {
-			mu <- colMeans(Y)
-			nobs <- n
-		} else {
-			# frequency weights: as if row i were repeated weights[i] times.
-			mu <- colSums(weights * Y) / sum(weights)
-			nobs <- sum(weights)
-		}
-		rm(Y)
-		Theta <- ivech(mu)
+    if (is.null(weights)) {
+      mu <- colMeans(Y)
+      nobs <- n
+    } else {
+      # frequency weights: as if row i were repeated weights[i] times.
+      mu <- colSums(weights * Y) / sum(weights)
+      nobs <- sum(weights)
+    }
+    rm(Y)
+    Theta <- ivech(mu)
 
-		iTheta <- solve(Theta)
-		# L (iTheta kron iTheta) D, then D times all but its first column
-		LXD <- .rduplication(.elimination(iTheta %x% iTheta))
-		DLXDU <- .duplication(LXD[,2:dim(LXD)[2],drop=FALSE])
-		
-		inner <- (Theta %x% Theta) 
-		H <- t(DLXDU) %*% inner %*% DLXDU
-		Ohat <- (2 / nobs) * solve(H)
-		# now gate with zeros:
-		Ohat <- cbind(0,rbind(0,Ohat))
-	} else {
-		# n.b. when fit.intercept, the Intercept x Intercept column is
-		# constant. it stays in the fit, as dropping it changes what
-		# vcovHAC sees, and thus its output.
-		if (is.null(weights)) {
-			# take first moment of Y, then get standard error
-			mod2 <- lm(Y ~ 1)
-			mu <- mod2$coefficients
-			Ohat <- .quiet_vcov(vcov.func,mod2)
-			rm(mod2)
-			nobs <- n
-		} else {
-			# weighted mean of Y, with weights rescaled to mean 1.
-			# belt and suspenders the check
-			wts <- weights / mean(weights)
-			mu <- colSums(wts * Y) / n
-			resid <- sweep(Y,2,mu,"-")
-			if (fit.intercept) {
-				# keep the constant column exactly constant.
-				mu[1] <- 1
-				resid[,1] <- 0
-			}
-			if (normalize_wts) {
-				# pseudo data with mean mu and residuals wts * (Y - mu), so
-				# that any vcov.func gives the variance of the weighted mean.
-				# (lm with weights= would not do, as neither vcov nor
-				# sandwich support weighted mlm objects.)
-				Yt <- sweep(wts * resid,2,mu,"+")
-				mod2 <- lm(Yt ~ 1)
-				Ohat <- .quiet_vcov(vcov.func,mod2)
-				rm(mod2,Yt)
-				nobs <- n
-			} else {
-				# as if row i were repeated weights[i] times.
-				nobs <- sum(weights)
-				Ohat <- crossprod(sqrt(weights) * resid) / ((nobs - 1) * nobs)
-			}
-			rm(resid)
-		}
-		rm(Y)
-	}#UNFOLD
+    iTheta <- .isolve(Theta)
+    # L (iTheta kron iTheta) D, then D times all but its first column
+    LXD <- .rduplication(.elimination(iTheta %x% iTheta))
+    DLXDU <- .duplication(LXD[,2:dim(LXD)[2],drop=FALSE])
 
-	# make nice output
-	mu <- as.numeric(mu)
-	dim(mu) <- c(length(mu),1)
-	rownames(mu) <- Ynames
-	Ohat <- as.matrix(Ohat)
-	dimnames(Ohat) <- list(Ynames,Ynames)
-	retval <- list(mu=mu,Ohat=Ohat,n=nobs,pp=p)
-	return(retval)
+    inner <- (Theta %x% Theta) 
+    H <- t(DLXDU) %*% inner %*% DLXDU
+    Ohat <- (2 / nobs) * .isolve(H)
+    # now gate with zeros:
+    Ohat <- cbind(0,rbind(0,Ohat))
+  } else {
+    # n.b. when fit.intercept, the Intercept x Intercept column is
+    # constant. it stays in the fit, as dropping it changes what
+    # vcovHAC sees, and thus its output.
+    if (is.null(weights)) {
+      # take first moment of Y, then get standard error
+      mod2 <- lm(Y ~ 1)
+      mu <- mod2$coefficients
+      Ohat <- .quiet_vcov(vcov.func,mod2)
+      rm(mod2)
+      nobs <- n
+    } else {
+      # weighted mean of Y, with weights rescaled to mean 1.
+      # belt and suspenders the check
+      wts <- weights / mean(weights)
+      mu <- colSums(wts * Y) / n
+      resid <- sweep(Y,2,mu,"-")
+      if (fit.intercept) {
+        # keep the constant column exactly constant.
+        mu[1] <- 1
+        resid[,1] <- 0
+      }
+      if (normalize_wts) {
+        # pseudo data with mean mu and residuals wts * (Y - mu), so
+        # that any vcov.func gives the variance of the weighted mean.
+        # (lm with weights= would not do, as neither vcov nor
+        # sandwich support weighted mlm objects.)
+        Yt <- sweep(wts * resid,2,mu,"+")
+        mod2 <- lm(Yt ~ 1)
+        Ohat <- .quiet_vcov(vcov.func,mod2)
+        rm(mod2,Yt)
+        nobs <- n
+      } else {
+        # as if row i were repeated weights[i] times.
+        nobs <- sum(weights)
+        Ohat <- crossprod(sqrt(weights) * resid) / ((nobs - 1) * nobs)
+      }
+      rm(resid)
+    }
+    rm(Y)
+  }#UNFOLD
+
+  # make nice output
+  mu <- as.numeric(mu)
+  dim(mu) <- c(length(mu),1)
+  rownames(mu) <- Ynames
+  Ohat <- as.matrix(Ohat)
+  dimnames(Ohat) <- list(Ynames,Ynames)
+  retval <- list(mu=mu,Ohat=Ohat,n=nobs,pp=p)
+  return(retval)
 }
 
 #' @title Compute variance covariance of Inverse 'Unified' Second Moment 
@@ -335,34 +335,34 @@ theta_vcov <- function(X,vcov.func=vcov,fit.intercept=TRUE) {
 #' wald.stats <- ism$mu[qidx] / sqrt(diag(ism$Ohat[qidx,qidx]))
 #' \donttest{
 #' if (require(sandwich)) {
-#'	ism <- itheta_vcov(Xf,vcov.func=vcovHAC)
+#'  ism <- itheta_vcov(Xf,vcov.func=vcovHAC)
 #'  qidx <- 2:ism$pp
 #'  wald.stats <- ism$mu[qidx] / sqrt(diag(ism$Ohat[qidx,qidx]))
 #' }
 #' }
 itheta_vcov <- function(X,vcov.func=vcov,fit.intercept=TRUE) {
-	if (is.null(vcov.func))  # belt and suspenders defaults
-		vcov.func=vcov
-	# delegate
-	sm_est <- theta_vcov(X,vcov.func,fit.intercept)
+  if (is.null(vcov.func))  # belt and suspenders defaults
+    vcov.func=vcov
+  # delegate
+  sm_est <- theta_vcov(X,vcov.func,fit.intercept)
 
-	# interpret
-	pp <- sm_est$pp
-	Theta <- ivech(sm_est$mu)
-	iTheta <- solve(Theta)
-	iiTheta <- iTheta %x% iTheta  # kron 
-	
-	# delta method outer deriv: L iiTheta D
-	H.mat <- .rduplication(.elimination(iiTheta))
-	Ohat <- (H.mat) %*% sm_est$Ohat %*% t(H.mat)
+  # interpret
+  pp <- sm_est$pp
+  Theta <- ivech(sm_est$mu)
+  iTheta <- .isolve(Theta)
+  iiTheta <- iTheta %x% iTheta  # kron 
 
-	# make nice output
-	mu <- .vech(iTheta)
-	Ynames <- rownames(sm_est$mu)
-	rownames(mu) <- Ynames
-	dimnames(Ohat) <- list(Ynames,Ynames)
-	retval <- list(mu=mu,Ohat=Ohat,n=sm_est$n,pp=pp)
-	return(retval)
+  # delta method outer deriv: L iiTheta D
+  H.mat <- .rduplication(.elimination(iiTheta))
+  Ohat <- (H.mat) %*% sm_est$Ohat %*% t(H.mat)
+
+  # make nice output
+  mu <- .vech(iTheta)
+  Ynames <- rownames(sm_est$mu)
+  rownames(mu) <- Ynames
+  dimnames(Ohat) <- list(Ynames,Ynames)
+  retval <- list(mu=mu,Ohat=Ohat,n=sm_est$n,pp=pp)
+  return(retval)
 }
 
 #for vim modeline: (do not edit)
