@@ -4,19 +4,21 @@ Authors@R: c(person(c("Steven", "E."), "Pav",
     role=c("aut","cre"),
     email="shabbychef@gmail.com",
     comment = c(ORCID = "0000-0002-4197-6195")))
-Version: 1.0.3
-Date: 2026-11-25
+Version: 2.0.0
+Date: 2026-11-28
 License: LGPL-3
 Title: Statistical Significance of the Markowitz Portfolio
 BugReports: https://github.com/shabbychef/MarkowitzR/issues
 Description: A collection of tools for analyzing significance of 
     Markowitz portfolios, using the delta method on the second moment
-    matrix, <arXiv:1312.0557>.
+    matrix, <doi:10.48550/arXiv.1312.0557>.
 Depends: 
-    R (>= 3.0.2)
+    R (>= 3.6.0)
 Imports:
-    matrixcalc
+    stats
 Suggests: 
+    generics,
+    numDeriv,
     sandwich,
     SharpeR,
     testthat, 
@@ -24,7 +26,10 @@ Suggests:
 URL: https://github.com/shabbychef/MarkowitzR
 VignetteBuilder: knitr
 Collate:
+    'broom.r'
+    'cholesky.r'
     'MarkowitzR.r'
+    'mpfit.r'
     'portinf.r'
     'utils.r'
     'vcov.r'

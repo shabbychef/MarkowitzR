@@ -15,12 +15,14 @@ Title: Statistical Significance of the Markowitz Portfolio
 BugReports: https://github.com/shabbychef/MarkowitzR/issues
 Description: A collection of tools for analyzing significance of 
     Markowitz portfolios, using the delta method on the second moment
-    matrix, <arXiv:1312.0557>.
+    matrix, <doi:10.48550/arXiv.1312.0557>.
 Depends: 
-    R (>= 3.0.2)
+    R (>= 3.6.0)
 Imports:
-    matrixcalc
+    stats
 Suggests: 
+    generics,
+    numDeriv,
     sandwich,
     SharpeR,
     testthat, 

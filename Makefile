@@ -7,9 +7,9 @@
 
 ############### FLAGS ###############
 
-VMAJOR 						 = 1
+VMAJOR 						 = 2
 VMINOR 						 = 0
-VPATCH  					 = 3
+VPATCH  					 = 0
 #VDEV 							 = .100
 VDEV 							 =
 PKG_NAME 					:= MarkowitzR
